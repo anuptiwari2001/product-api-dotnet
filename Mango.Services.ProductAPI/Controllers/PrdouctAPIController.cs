@@ -1,5 +1,4 @@
 ﻿using Mango.Services.ProductAPI.DbContexts.Models.Dto;
-using Mango.Services.ProductAPI.DbContexts.Models.Dtos;
 using Mango.Services.ProductAPI.Repository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Mango.Services.ProductAPI.DbContexts.Models.Dto
+namespace Mango.Services.ShoppingCartApi.Models.Dto
 {
-    public class Product
+    public class ProductDto
     {
         [Key]
         public int ProductId { get; set; }

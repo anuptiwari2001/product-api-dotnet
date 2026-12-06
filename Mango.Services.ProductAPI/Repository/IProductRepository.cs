@@ -1,4 +1,4 @@
-﻿using Mango.Services.ProductAPI.DbContexts.Models.Dtos;
+﻿using Mango.Services.ProductAPI.DbContexts.Models.Dto;
 
 namespace Mango.Services.ProductAPI.Repository
 {

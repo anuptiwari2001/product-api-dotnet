@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
+using Mango.Services.ProductAPI.DbContexts.Models;
 using Mango.Services.ProductAPI.DbContexts.Models.Dto;
-using Mango.Services.ProductAPI.DbContexts.Models.Dtos;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Mango.Services.ProductAPI

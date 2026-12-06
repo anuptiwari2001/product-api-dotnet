@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Mango.Services.ProductAPI.DbContexts;
+using Mango.Services.ProductAPI.DbContexts.Models;
 using Mango.Services.ProductAPI.DbContexts.Models.Dto;
-using Mango.Services.ProductAPI.DbContexts.Models.Dtos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Mango.Services.ProductAPI.Repository

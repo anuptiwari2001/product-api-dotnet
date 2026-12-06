@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Mango.Services.ProductAPI.DbContexts.Models.Dtos
+namespace Mango.Services.ProductAPI.DbContexts.Models.Dto
 {
     public class ProductDto
     {
