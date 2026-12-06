@@ -4,7 +4,7 @@ html {
 
 @media (min-width: 768px) {
   html {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 
@@ -22,6 +22,11 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.25)), url('/Images/background.png');
+  background-size: cover, 100% auto;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: fixed, fixed;
 }
 
 main {
@@ -29,10 +34,6 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: url('/Images/background.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
   position: relative;
   width: 100vw;
   margin-left: calc(-50vw + 50%);
@@ -41,11 +42,11 @@ main {
 main::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
+  top: -8px;
+  left: 35px;
+  width: 95%;
   height: 100%;
-  background-color: transparent;
+  background-color: darkgrey;
   pointer-events: none;
   z-index: 0;
 }
@@ -65,7 +66,7 @@ main > * {
 footer {
   background-color: #343a40;
   position: relative;
-  padding: 20px 0;
+  padding: 1px 0;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

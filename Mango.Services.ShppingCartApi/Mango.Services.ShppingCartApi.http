@@ -1,0 +1,6 @@
+@Mango.Services.ShppingCartApi_HostAddress = http://localhost:5233
+
+GET {{Mango.Services.ShppingCartApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

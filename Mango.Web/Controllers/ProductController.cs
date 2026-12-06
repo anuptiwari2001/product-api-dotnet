@@ -64,6 +64,20 @@ namespace Mango.Web.Controllers
             return product is null ? NotFound() : View("ProductEdit", product);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            var accessToken = await GetAccessTokenAsync();
+            var response = await _productService.GetProductByIdAsync<ResponseDto>(id, accessToken);
+            if (response is not { IsSuccess: true, Result: not null })
+            {
+                return NotFound();
+            }
+
+            var product = JsonSerializer.Deserialize<ProductDto>(response.Result.ToString()!, JsonOptions);
+            return product is null ? NotFound() : View(product);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ProductDto product)

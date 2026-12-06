@@ -8,3 +8,5 @@
 .playwright-mcp/
 Mango.Services.Identity/keys/
 Mango.Services.Identity/tempkey.jwk
+
+.fake
