@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Mango.Services.ShoppingCartApi.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Mango.Services.ShppingCartApi
@@ -9,8 +10,10 @@ namespace Mango.Services.ShppingCartApi
         {
             var mappingConfig = new MapperConfiguration(config =>
             {
-                //config.CreateMap<ProductDto, Product>();
-                //config.CreateMap<Product, ProductDto>();
+                config.CreateMap<Cart, Product>().ReverseMap();
+                config.CreateMap<CartHeader, CartHeaderDto>().ReverseMap();
+                config.CreateMap<CartDetails, CartDetailsDto>().ReverseMap();
+                config.CreateMap<Cart, CartDto>().ReverseMap();
             }, NullLoggerFactory.Instance);
             return mappingConfig;
         }

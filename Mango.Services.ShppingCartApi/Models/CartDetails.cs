@@ -12,7 +12,7 @@ namespace Mango.Services.ShoppingCartApi.Models
         public required CartHeaderDto CartHeader { get; set; }
         public int ProductId { get; set; }
         [ForeignKey(nameof(ProductId))]
-        public required ProductDto Product { get; set; }
+        public required Cart Product { get; set; }
         public int Count { get; set; }
     }
 }

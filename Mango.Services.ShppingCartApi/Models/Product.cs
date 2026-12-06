@@ -2,7 +2,7 @@
 
 namespace Mango.Services.ShoppingCartApi.Models
 {
-    public class ProductDto
+    public class Cart
     {
         [Key]
         public int ProductId { get; set; }

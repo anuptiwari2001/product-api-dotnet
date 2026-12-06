@@ -1,6 +1,6 @@
 ﻿namespace Mango.Services.ShppingCartApi
 {
-    internal class ProductDto
+    internal class CartDetails
     {
     }
 }

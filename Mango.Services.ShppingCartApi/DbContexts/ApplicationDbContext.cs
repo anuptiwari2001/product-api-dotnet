@@ -1,6 +1,6 @@
 using Mango.Services.ShoppingCartApi.Models;
 using Microsoft.EntityFrameworkCore;
-using CartProduct = Mango.Services.ShoppingCartApi.Models.ProductDto;
+using CartProduct = Mango.Services.ShoppingCartApi.Models.Cart;
 
 namespace Mango.Services.ShppingCartApi.DbContexts
 {
