@@ -1,4 +1,5 @@
 using Mango.Services.ShppingCartApi.DbContexts;
+using Mango.Services.ShoppingCartApi.Repository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -13,6 +14,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<ICartRepository, CartRepository>();
 
 var identityServerAuthority = builder.Configuration["IdentityServer:Authority"];
 if (string.IsNullOrWhiteSpace(identityServerAuthority))
