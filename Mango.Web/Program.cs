@@ -19,7 +19,9 @@ services.AddHttpClient("MangoAPI", client =>
     ConnectTimeout = TimeSpan.FromSeconds(3)
 });
 services.AddScoped<IProductService, ProductService>();
+services.AddScoped<ICartService, CartService>();
 SD.ProductAPIBase = builder.Configuration["ServiceUrls:ProductAPI"] ?? SD.ProductAPIBase;
+SD.ShoppingCartAPIBase = builder.Configuration["ServiceUrls:ShoppingCartAPI"] ?? SD.ShoppingCartAPIBase;
 
 var identityAuthority = builder.Configuration["ServiceUrls:IdentityAPI"];
 if (string.IsNullOrWhiteSpace(identityAuthority))
