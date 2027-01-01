@@ -25,19 +25,22 @@ namespace Mango.Services.Identity
                 new ApiScope("delete", "Delete your data.")
             };
 
-        public static IEnumerable<Client> Clients(string serviceClientSecret)
+        public static IEnumerable<Client> Clients(string? serviceClientSecret)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(serviceClientSecret);
-
-            return new List<Client>
+            var clients = new List<Client>();
+            if (!string.IsNullOrWhiteSpace(serviceClientSecret))
             {
-                new Client
+                clients.Add(new Client
                 {
                     ClientId = "client",
                     ClientSecrets = { new Secret(serviceClientSecret.Sha256()) },
                     AllowedGrantTypes = GrantTypes.ClientCredentials,
                     AllowedScopes = { "read", "write" }
-                },
+                });
+            }
+
+            clients.AddRange(
+            [
                 new Client
                 {
                     ClientId = "mango",
@@ -75,7 +78,9 @@ namespace Mango.Services.Identity
                         "mango"
                     }
                 }
-            };
+            ]);
+
+            return clients;
         }
     }
 }

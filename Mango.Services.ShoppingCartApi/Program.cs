@@ -13,7 +13,23 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured.");
 }
 
+var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"];
+if (!Uri.TryCreate(productApiUrl, UriKind.Absolute, out var productApiUri))
+{
+    throw new InvalidOperationException("ServiceUrls:ProductAPI must be configured with an absolute URL.");
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddHttpClient("ProductAPI", client =>
+{
+    client.BaseAddress = new Uri(productApiUri.ToString().TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    UseProxy = false,
+    ConnectTimeout = TimeSpan.FromSeconds(3)
+});
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 
 var identityServerAuthority = builder.Configuration["IdentityServer:Authority"];
@@ -50,7 +66,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Mango.Services.ShppingCartApi",
+        Title = "Mango.Services.ShoppingCartApi",
         Version = "v1"
     });
     options.EnableAnnotations();
@@ -81,7 +97,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Mango.Services.ShppingCartApi v1");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Mango.Services.ShoppingCartApi v1");
     });
 
     app.MapGet("/", () => Results.Redirect("/swagger"));

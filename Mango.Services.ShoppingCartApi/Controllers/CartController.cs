@@ -1,281 +1,162 @@
-using Mango.Services.ShoppingCartApi.Models;
+using System.Security.Claims;
+using System.Text.Json;
+using System.Net.Http.Json;
 using Mango.Services.ShoppingCartApi.Models.Dto;
 using Mango.Services.ShoppingCartApi.Repository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CartRequestDto = Mango.Services.ShoppingCartApi.Models.Dto.CartDto;
 
 namespace Mango.Services.ShoppingCartApi.Controllers
 {
     [ApiController]
+    [Authorize(Policy = "ApiScope")]
     [Route("api/[controller]")]
-    public class CartController(ICartRepository cartRepository) : ControllerBase
+    public class CartController(ICartRepository cartRepository, IHttpClientFactory httpClientFactory) : ControllerBase
     {
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
         private readonly ICartRepository _cartRepository = cartRepository;
+        private readonly HttpClient _productApiClient = httpClientFactory.CreateClient("ProductAPI");
 
         [HttpGet("GetCart/{userId}")]
-        [Authorize]
-        public async Task<ResponseDto> GetCart(string userId)
+        public async Task<ActionResult<ResponseDto>> GetCart(string userId)
         {
-            try
+            var authenticatedUserId = GetAuthenticatedUserId();
+            if (authenticatedUserId is null)
             {
-                if (string.IsNullOrWhiteSpace(userId))
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "User ID is required.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { "User ID cannot be null or empty." }
-                    };
-                }
+                return Unauthorized();
+            }
 
-                var cart = await _cartRepository.GetCartByUserId(userId);
-                return new ResponseDto
-                {
-                    IsSuccess = true,
-                    Result = cart
-                };
-            }
-            catch (KeyNotFoundException ex)
+            if (!string.Equals(userId, authenticatedUserId, StringComparison.Ordinal))
             {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
+                return Forbid();
             }
-            catch (Exception ex)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = "An error occurred while retrieving the cart.",
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
+
+            var cart = await _cartRepository.GetCartByUserId(authenticatedUserId);
+            return Ok(Success(cart));
         }
 
         [HttpPost("AddCart")]
-        [Authorize]
-        public async Task<ResponseDto> AddCart([FromBody] Models.CartDto cartDto)
+        public async Task<ActionResult<ResponseDto>> AddCart([FromBody] CartRequestDto? cartDto)
         {
-            try
+            var authenticatedUserId = GetAuthenticatedUserId();
+            if (authenticatedUserId is null)
             {
-                if (cartDto == null)
+                return Unauthorized();
+            }
+
+            if (cartDto is null || cartDto.CartHeader is null || cartDto.CartDetails is null)
+            {
+                return BadRequest(Failure("Cart data is required."));
+            }
+
+            var requestedDetails = cartDto.CartDetails.ToList();
+            if (requestedDetails.Count == 0)
+            {
+                return BadRequest(Failure("At least one product is required to add to the cart."));
+            }
+
+            foreach (var item in requestedDetails)
+            {
+                if (item.ProductId <= 0 || item.Count <= 0)
                 {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "Cart data is required.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { "Cart cannot be null." }
-                    };
+                    return BadRequest(Failure("Each cart item must have a valid product ID and a positive quantity."));
                 }
 
-                var cart = await _cartRepository.CreateUpdateCart(cartDto);
-                return new ResponseDto
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"api/products/{item.ProductId}");
+                var authorizationHeader = Request.Headers.Authorization.ToString();
+                if (!string.IsNullOrWhiteSpace(authorizationHeader))
                 {
-                    IsSuccess = true,
-                    Result = cart,
-                    DisplayMessage = "Cart updated successfully."
-                };
-            }
-            catch (ArgumentException ex)
-            {
-                return new ResponseDto
+                    request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                }
+
+                using var productResponse = await _productApiClient.SendAsync(request, HttpContext.RequestAborted);
+                if (productResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return new ResponseDto
+                    return NotFound(Failure($"Product with ID {item.ProductId} was not found."));
+                }
+
+                if (!productResponse.IsSuccessStatusCode)
                 {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
-            catch (Exception ex)
-            {
-                return new ResponseDto
+                    return StatusCode(StatusCodes.Status502BadGateway, Failure("The Product API could not provide product details."));
+                }
+
+                var productEnvelope = await productResponse.Content.ReadFromJsonAsync<ResponseDto>(JsonOptions, HttpContext.RequestAborted);
+                if (productEnvelope is not { IsSuccess: true, Result: JsonElement productElement })
                 {
-                    IsSuccess = false,
-                    DisplayMessage = "An error occurred while updating the cart.",
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
+                    return StatusCode(StatusCodes.Status502BadGateway, Failure("The Product API returned an invalid product response."));
+                }
+
+                item.Product = productElement.Deserialize<ProductDto>(JsonOptions);
+                if (item.Product is null || item.Product.ProductId != item.ProductId)
+                {
+                    return StatusCode(StatusCodes.Status502BadGateway, Failure("The Product API returned mismatched product details."));
+                }
             }
+
+            cartDto.CartHeader.UserId = authenticatedUserId;
+            var cart = await _cartRepository.CreateUpdateCart(cartDto);
+            return Ok(Success(cart, "Cart updated successfully."));
         }
 
         [HttpPost("UpdateCart")]
-        [Authorize]
-        public async Task<ResponseDto> UpdateCart([FromBody] Models.CartDto cartDto)
+        public Task<ActionResult<ResponseDto>> UpdateCart([FromBody] CartRequestDto? cartDto) => AddCart(cartDto);
+
+        [HttpDelete("RemoveCart/{cartDetailsId:int}")]
+        public async Task<ActionResult<ResponseDto>> RemoveCart(int cartDetailsId)
         {
-            try
+            var authenticatedUserId = GetAuthenticatedUserId();
+            if (authenticatedUserId is null)
             {
-                if (cartDto == null)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "Cart data is required.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { "Cart cannot be null." }
-                    };
-                }
+                return Unauthorized();
+            }
 
-                var cart = await _cartRepository.CreateUpdateCart(cartDto);
-                return new ResponseDto
-                {
-                    IsSuccess = true,
-                    Result = cart,
-                    DisplayMessage = "Cart updated successfully."
-                };
-            }
-            catch (ArgumentException ex)
+            if (cartDetailsId <= 0)
             {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
+                return BadRequest(Failure("Cart item ID must be a positive integer."));
             }
-            catch (KeyNotFoundException ex)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
-            catch (Exception ex)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = "An error occurred while updating the cart.",
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
-        }
 
-        [HttpDelete("RemoveCart/{cartDetailsId}")]
-        [Authorize]
-        public async Task<ResponseDto> RemoveCart(int cartDetailsId)
-        {
-            try
-            {
-                if (cartDetailsId <= 0)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "Invalid cart item ID.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { "Cart item ID must be a positive integer." }
-                    };
-                }
-
-                var removed = await _cartRepository.RemoveFromCart(cartDetailsId);
-                if (!removed)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "Cart item not found.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { $"No cart item found with ID {cartDetailsId}." }
-                    };
-                }
-
-                return new ResponseDto
-                {
-                    IsSuccess = true,
-                    Result = true,
-                    DisplayMessage = "Item removed from cart successfully."
-                };
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = ex.Message,
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
-            catch (Exception ex)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = "An error occurred while removing the item from cart.",
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
-            }
+            var removed = await _cartRepository.RemoveFromCart(authenticatedUserId, cartDetailsId);
+            return removed
+                ? Ok(Success(true, "Item removed from cart successfully."))
+                : NotFound(Failure("Cart item was not found."));
         }
 
         [HttpDelete("ClearCart/{userId}")]
-        [Authorize]
-        public async Task<ResponseDto> ClearCart(string userId)
+        public async Task<ActionResult<ResponseDto>> ClearCart(string userId)
         {
-            try
+            var authenticatedUserId = GetAuthenticatedUserId();
+            if (authenticatedUserId is null)
             {
-                if (string.IsNullOrWhiteSpace(userId))
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "User ID is required.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { "User ID cannot be null or empty." }
-                    };
-                }
-
-                var cleared = await _cartRepository.ClearCart(userId);
-                if (!cleared)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        DisplayMessage = "Cart not found for this user.",
-                        Result = null!,
-                        ErrorMessages = new List<string> { $"No cart found for user {userId}." }
-                    };
-                }
-
-                return new ResponseDto
-                {
-                    IsSuccess = true,
-                    Result = true,
-                    DisplayMessage = "Cart cleared successfully."
-                };
+                return Unauthorized();
             }
-            catch (Exception ex)
+
+            if (!string.Equals(userId, authenticatedUserId, StringComparison.Ordinal))
             {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    DisplayMessage = "An error occurred while clearing the cart.",
-                    Result = null!,
-                    ErrorMessages = new List<string> { ex.Message }
-                };
+                return Forbid();
             }
+
+            var cleared = await _cartRepository.ClearCart(authenticatedUserId);
+            return cleared
+                ? Ok(Success(true, "Cart cleared successfully."))
+                : NotFound(Failure("Cart was not found."));
         }
+
+        private string? GetAuthenticatedUserId() =>
+            User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
+
+        private static ResponseDto Success(object result, string message = "") => new()
+        {
+            IsSuccess = true,
+            Result = result,
+            DisplayMessage = message
+        };
+
+        private static ResponseDto Failure(string message) => new()
+        {
+            IsSuccess = false,
+            DisplayMessage = message,
+            ErrorMessages = [message]
+        };
     }
 }

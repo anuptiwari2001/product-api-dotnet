@@ -10,6 +10,5 @@ namespace Mango.Services.ShoppingCartApi.Models.Dto
         public string? CouponCode { get; set; }
         public decimal Discount { get; set; }
         public decimal CartTotal { get; set; }
-        public ICollection<CartDetailsDto> CartDetails { get; set; } = new List<CartDetailsDto>();
     }
 }

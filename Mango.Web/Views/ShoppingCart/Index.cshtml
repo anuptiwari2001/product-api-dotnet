@@ -1,0 +1,86 @@
+@model CartDto
+@{
+    ViewData["Title"] = "Shopping Cart";
+    var items = Model.CartDetails.ToList();
+}
+
+<div class="container p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="text-primary mb-0">Shopping Cart</h1>
+        <a asp-controller="Product" asp-action="ProductIndex" class="btn btn-outline-primary">Continue shopping</a>
+    </div>
+
+    @if (TempData["Success"] is string successMessage)
+    {
+        <div class="alert alert-success" role="alert">@successMessage</div>
+    }
+    @if (TempData["Error"] is string errorMessage)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    @if (items.Count == 0)
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <h2 class="h4">Your cart is empty</h2>
+                <p class="text-muted">Browse the menu and add something delicious.</p>
+                <a asp-controller="Product" asp-action="ProductIndex" class="btn btn-success">Browse products</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="text-end">Price</th>
+                            <th scope="col" class="text-center">Quantity</th>
+                            <th scope="col" class="text-end">Subtotal</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrWhiteSpace(item.Product?.ImageUrl))
+                                        {
+                                            <img src="@item.Product.ImageUrl" alt="@item.Product.Name" class="rounded" style="width: 72px; height: 56px; object-fit: cover;" />
+                                        }
+                                        <div>
+                                            <strong>@item.Product?.Name</strong>
+                                            <div class="small text-muted">@item.Product?.CategoryName</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end">@(((decimal)(item.Product?.Price ?? 0)).ToString("C2"))</td>
+                                <td class="text-center">@item.Count</td>
+                                <td class="text-end">@(((decimal)((item.Product?.Price ?? 0) * item.Count)).ToString("C2"))</td>
+                                <td class="text-end">
+                                    <form asp-action="RemoveFromCart" method="post">
+                                        <input type="hidden" name="cartDetailsId" value="@item.CartDetailsId" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Remove one</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="3" class="text-end">Total</th>
+                            <th class="text-end">@Model.CartHeader.CartTotal.ToString("C2")</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+</div>

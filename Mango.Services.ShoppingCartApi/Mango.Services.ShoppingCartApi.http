@@ -1,6 +1,32 @@
-@Mango.Services.ShppingCartApi_HostAddress = http://localhost:5233
+@ShoppingCartApi_HostAddress = https://localhost:7246
+@accessToken = replace-with-a-user-access-token
+@userId = replace-with-the-authenticated-user-id
+@cartDetailsId = 1
 
-GET {{Mango.Services.ShppingCartApi_HostAddress}}/weatherforecast/
+GET {{ShoppingCartApi_HostAddress}}/api/cart/GetCart/{{userId}}
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ###
+
+POST {{ShoppingCartApi_HostAddress}}/api/cart/AddCart
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "cartHeader": {
+    "userId": "{{userId}}"
+  },
+  "cartDetails": [
+    {
+      "productId": 1,
+      "count": 1
+    }
+  ]
+}
+
+###
+
+DELETE {{ShoppingCartApi_HostAddress}}/api/cart/RemoveCart/{{cartDetailsId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json

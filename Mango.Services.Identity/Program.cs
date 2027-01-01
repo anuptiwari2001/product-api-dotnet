@@ -31,7 +31,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddDefaultTokenProviders();
 
 var serviceClientSecret = builder.Configuration["IdentityServer:Clients:ServiceSecret"];
-if (string.IsNullOrWhiteSpace(serviceClientSecret))
+if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(serviceClientSecret))
 {
     throw new InvalidOperationException(
         "Configure IdentityServer:Clients:ServiceSecret with the client-credentials secret.");

@@ -42,16 +42,16 @@ namespace Mango.Web.Services.iServices
                 using var apiResponse = await client.SendAsync(message);
                 var apiContent = await apiResponse.Content.ReadAsStringAsync();
                 var response = string.IsNullOrWhiteSpace(apiContent)
-                    ? CreateFailureResponse<T>("The Product API returned an empty response.")
+                    ? CreateFailureResponse<T>("The service returned an empty response.")
                     : JsonSerializer.Deserialize<T>(apiContent, JsonOptions)
-                        ?? CreateFailureResponse<T>("The Product API returned an empty response.");
+                        ?? CreateFailureResponse<T>("The service returned an empty response.");
 
                 if (!apiResponse.IsSuccessStatusCode)
                 {
                     response.IsSuccess = false;
                     if (response.ErrorMessages is not { Count: > 0 })
                     {
-                        response.DisplayMessage = $"The Product API returned HTTP {(int)apiResponse.StatusCode} ({apiResponse.ReasonPhrase}).";
+                        response.DisplayMessage = $"The service returned HTTP {(int)apiResponse.StatusCode} ({apiResponse.ReasonPhrase}).";
                     }
                 }
 
@@ -60,19 +60,19 @@ namespace Mango.Web.Services.iServices
             }
             catch (HttpRequestException ex)
             {
-                return SetFailureResponse<T>($"Unable to reach the Product API: {ex.Message}");
+                return SetFailureResponse<T>($"Unable to reach the service: {ex.Message}");
             }
             catch (TaskCanceledException ex)
             {
-                return SetFailureResponse<T>($"The Product API request timed out or was canceled: {ex.Message}");
+                return SetFailureResponse<T>($"The service request timed out or was canceled: {ex.Message}");
             }
             catch (UriFormatException ex)
             {
-                return SetFailureResponse<T>($"The Product API URL is invalid: {ex.Message}");
+                return SetFailureResponse<T>($"The service URL is invalid: {ex.Message}");
             }
             catch (JsonException ex)
             {
-                return SetFailureResponse<T>($"The Product API returned an invalid response: {ex.Message}");
+                return SetFailureResponse<T>($"The service returned an invalid response: {ex.Message}");
             }
         }
 
@@ -88,7 +88,7 @@ namespace Mango.Web.Services.iServices
             return new T
             {
                 IsSuccess = false,
-                DisplayMessage = "Product API request failed.",
+                DisplayMessage = "API request failed.",
                 ErrorMessages = [message]
             };
         }

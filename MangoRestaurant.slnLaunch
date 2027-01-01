@@ -18,7 +18,7 @@
         "DebugTarget": "https"
       },
       {
-        "Path": "Mango.Services.ShppingCartApi\\Mango.Services.ShoppingCartApi.csproj",
+        "Path": "Mango.Services.ShoppingCartApi\\Mango.Services.ShoppingCartApi.csproj",
         "Action": "Start",
         "DebugTarget": "https"
       }
