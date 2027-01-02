@@ -1,0 +1,9 @@
+@Mango.Services.CouponAPI_HostAddress = http://localhost:5110
+
+GET {{Mango.Services.CouponAPI_HostAddress}}/api/Coupon/GetAll
+Accept: application/json
+
+###
+
+GET {{Mango.Services.CouponAPI_HostAddress}}/api/Coupon/GetByCode/SAVE10
+Accept: application/json
